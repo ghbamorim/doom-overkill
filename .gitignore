@@ -1,0 +1,14 @@
+# Versiona só o código dos mapas. Engine, WADs, Brutal Doom, músicas
+# e os .pk3 gerados ficam fora (são binários e/ou têm direitos autorais).
+*
+!*/
+!.gitignore
+!README.md
+!*.bat
+!fortaleza_src/*.py
+!fortaleza_src/*.zs
+!fortaleza_src/*.txt
+
+# Gerado pelo gerar_mapa.py
+fortaleza_src/musicas.zs
+__pycache__/

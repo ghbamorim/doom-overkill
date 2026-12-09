@@ -1,0 +1,24 @@
+gameinfo
+{
+	AddEventHandlers = "FortalezaHandler"
+}
+
+DoomEdNums
+{
+	30100 = PontoDeHorda
+}
+
+map FORTE01 "Fortaleza Antiga"
+{
+	sky1 = "SKY3", 0
+	music = "D_IN_CIT"
+	next = "EndGameC"
+	par = 0
+	author = "Fortaleza Pacifista"
+}
+
+episode FORTE01
+{
+	name = "Fortaleza Antiga (sem armas)"
+	key = "f"
+}

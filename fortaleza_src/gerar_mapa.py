@@ -4,6 +4,7 @@ Gera os mapas da "Fortaleza Antiga" (formato UDMF) e empacota tudo em fortaleza.
 Uso:  python gerar_mapa.py
   FORTE01 - a fortaleza (forte01.py)
   FORTE02 - a garagem e a estrada (forte02.py)
+  FORTE03 - teste do zumbi (forte03.py); sprites do zumbi em gerar_sprites.py
 O desenho em grade fica em mapa_grade.py.
 """
 import os
@@ -12,6 +13,8 @@ import zipfile
 
 import forte01
 import forte02
+import forte03
+import gerar_sprites
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -40,7 +43,7 @@ def ler_nomes_doom2():
 texs, flats = ler_nomes_doom2()
 mapas_wad = {}
 resumo = []
-for modulo in (forte01, forte02):
+for modulo in (forte01, forte02, forte03):
     mapa = modulo.criar()
     dados_wad, stats, t_usadas, f_usados = mapa.wad()
     assert mapa.linhas_especiais >= 1, f"{mapa.nome}: nenhuma linha especial (saída) foi criada"
@@ -145,6 +148,8 @@ pk3 = os.path.join(RAIZ, "fortaleza.pk3")
 with zipfile.ZipFile(pk3, "w", zipfile.ZIP_DEFLATED) as z:
     for nome, dados in mapas_wad.items():
         z.writestr(f"maps/{nome}.wad", dados)
+    for caminho_pk3, dados in gerar_sprites.gerar().items():
+        z.writestr(caminho_pk3, dados)
     for nome in ("ZSCRIPT.zs", "musicas.zs", "MAPINFO.txt", "LANGUAGE.txt"):
         caminho = os.path.join(AQUI, nome)
         if os.path.exists(caminho):

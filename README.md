@@ -72,7 +72,7 @@ This creates:
 - `fortaleza.pk3`: the maps and scripts.
 - `fortaleza_music.pk3`: your local music.
 
-Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. Both load `fortaleza_music.pk3` when it exists.
+Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. To start directly at FORTE02, run `Jogar Estagio 2 - A Estrada (Brutal Doom).bat`. All launchers load `fortaleza_music.pk3` when it exists.
 
 The launchers start at FORTE01. FORTE02 follows when you finish FORTE01. To go straight to it, open the console and type `map FORTE02`.
 

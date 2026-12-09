@@ -98,6 +98,9 @@ class FuriaControle : Inventory
 	Weapon travada;        // arma com o gatilho preso
 	int    travadaTics;
 	bool   jaTravou;       // o gatilho já travou nesta fúria (só trava uma vez)
+	vector3 ultimaPos;     // posição no tic anterior (velocidade real do veículo)
+	vector2 ultimaDir;     // direção do último movimento do veículo
+	bool   estavaNoVeiculo;
 
 	Default
 	{
@@ -124,6 +127,30 @@ class FuriaControle : Inventory
 	{
 		class<Inventory> c = (class<Inventory>)(Name(nome));
 		if (c) a.TakeInventory(c, 0x7FFFFFFF);
+	}
+
+	// Os mapas do mod se chamam FORTE01, FORTE02...
+	static clearscope bool MapaDaFortaleza()
+	{
+		String n = level.MapName;
+		return n.Left(5) ~== "FORTE";
+	}
+
+	// Jogador transformado num veículo do Brutal Doom (tanque, moto, mech, helicóptero).
+	static clearscope bool NoVeiculo(PlayerPawn pm)
+	{
+		if (!pm || !pm.player) return false;
+		static const String PILOTOS[] = { "PlayerTank", "PlayerBike", "PlayerMech", "PlayerArtilleryTank", "Playerattackhelicopter" };
+		static const String ARMAS[] = { "TankGun", "BikeHUD", "MechGun", "ArtilleryTankGun", "attackhelicopterGun" };
+		String c = pm.GetClassName();
+		for (int i = 0; i < PILOTOS.Size(); i++) if (c ~== PILOTOS[i]) return true;
+		let rw = pm.player.ReadyWeapon;
+		if (rw)
+		{
+			String w = rw.GetClassName();
+			for (int i = 0; i < ARMAS.Size(); i++) if (w ~== ARMAS[i]) return true;
+		}
+		return pm.player.morphTics > 0;
 	}
 
 	String NomeMaos()    { return brutal ? "Melee_Attacks" : "Fist"; }
@@ -169,17 +196,38 @@ class FuriaControle : Inventory
 		Super.DoEffect();
 		let pm = PlayerPawn(owner);
 		if (!pm || !pm.player || pm.health <= 0) return;
-		if (!(level.MapName ~== "FORTE01")) return;
+		if (!MapaDaFortaleza()) return;
 
-		if (emFuria) TickFuria(pm);
-		else TickPacifico(pm);
+		bool veiculo = NoVeiculo(pm);
+		if (veiculo != estavaNoVeiculo)
+		{
+			estavaNoVeiculo = veiculo;
+			travada = null;
+			ultimaPos = pm.pos;
+			if (veiculo && !emFuria) pm.A_Print("Voce nao vai atirar...\nmas ninguem disse nada sobre atropelar.", 3);
+		}
+
+		if (emFuria) { if (veiculo) TickFuriaVeiculo(pm); else TickFuria(pm); }
+		else TickPacifico(pm, veiculo);
+
+		if (veiculo) Atropelar(pm);
+		ultimaPos = pm.pos;
 	}
 
 	// ----- modo pacifista -----
-	void TickPacifico(PlayerPawn pm)
+	void TickPacifico(PlayerPawn pm, bool veiculo)
 	{
-		GarantirMaos(pm);
-		if (brutal) LimparFichasBrutal(pm);
+		if (veiculo)
+		{
+			// no veículo não mexe em armas nem nas fichas (PressedUse serve para sair dele);
+			// só tira a munição: dá para dirigir e atropelar, mas não para atirar
+			MunicaoVeiculo(pm, false);
+		}
+		else
+		{
+			GarantirMaos(pm);
+			if (brutal) LimparFichasBrutal(pm);
+		}
 
 		if (level.time % 4 == 0) MedirCerco(pm);
 
@@ -283,6 +331,60 @@ class FuriaControle : Inventory
 		pm.player.camera = pm;
 	}
 
+	// Munição das armas dos veículos do Brutal Doom: zerada fora da fúria, cheia na fúria.
+	// ("Speed" não entra: é o acelerador da moto.)
+	void MunicaoVeiculo(PlayerPawn pm, bool encher)
+	{
+		static const String MUNICOES[] = { "TankAmmo", "HeavyMachinegunAmmo", "Shell", "MechAmmo",
+			"MechRocketAmmo", "MechLaserAmmo", "MechMortarAmmo" };
+		for (int k = 0; k < MUNICOES.Size(); k++)
+		{
+			class<Inventory> c = (class<Inventory>)(Name(MUNICOES[k]));
+			if (!c) continue;
+			let inv = pm.FindInventory(c);
+			if (!inv) continue;
+			inv.Amount = encher ? max(inv.Amount, inv.MaxAmount) : 0;
+		}
+	}
+
+	// Veículo em movimento esmaga os demônios que estão na frente.
+	void Atropelar(PlayerPawn pm)
+	{
+		vector2 desloc = pm.pos.xy - ultimaPos.xy;
+		double v = desloc.Length();
+		if (v > 200) return;                   // teleportou
+		vector2 dir;
+		if (v >= 2.5)
+		{
+			dir = desloc / v;
+			ultimaDir = dir;
+		}
+		else
+		{
+			// travado contra a fila de demônios: se ainda está acelerando, continua esmagando
+			double vv = pm.Vel.xy.Length();
+			bool acelerando = vv > 1 || pm.player.cmd.forwardmove != 0;
+			if (!acelerando || ultimaDir.Length() < 0.5) return;
+			dir = vv > 1 ? pm.Vel.xy / vv : ultimaDir;
+			v = max(vv, 6.);
+		}
+		double alcance = pm.radius + 48;
+		let it = BlockThingsIterator.Create(pm, alcance + 64);
+		while (it.Next())
+		{
+			let m = it.thing;
+			// só demônios de verdade (o tanque e suas peças também são "MONSTER" no Brutal Doom)
+			if (!m || m == pm || !m.bIsMonster || !m.bCountKill || !m.bShootable || m.health <= 0 || m.bFriendly) continue;
+			vector2 d = pm.Vec2To(m);
+			double dist = d.Length();
+			if (dist > pm.radius + m.radius + 24) continue;
+			if (dist > 1 && (d dot dir) / dist < 0.1) continue;            // só o que está à frente
+			if (m.pos.z > pm.pos.z + pm.height || m.pos.z + m.height < pm.pos.z) continue;
+			m.Vel += (dir.x * (v * 1.5 + 6), dir.y * (v * 1.5 + 6), 7);
+			m.DamageMobj(pm, pm, max(1000, m.health * 4), 'None', DMG_FORCED | DMG_THRUSTLESS);
+		}
+	}
+
 	Weapon ArmaPorNome(PlayerPawn pm, String nome)
 	{
 		class<Inventory> c = (class<Inventory>)(Name(nome));
@@ -304,6 +406,15 @@ class FuriaControle : Inventory
 
 		pm.GiveInventory("PowerStrength", 1);
 		DarMunicaoInfinita(pm);
+
+		if (NoVeiculo(pm))
+		{
+			// no veículo a fúria libera os canhões do próprio veículo
+			MunicaoVeiculo(pm, true);
+			pm.A_StartSound("misc/powerup", CHAN_AUTO, CHANF_DEFAULT, 1.0, ATTN_NONE);
+			pm.A_Print("\cgCHEGA!  FOGO A VONTADE!", 3);
+			return;
+		}
 
 		DarItem(pm, NomeMinigun());
 		DarItem(pm, NomeFoguete());
@@ -400,6 +511,21 @@ class FuriaControle : Inventory
 		// espera o gatilho soltar (até 30 s) e golpes/fatalities terminarem (até 4 s)
 		if (travada && furiaExtra < 35 * 30) { furiaExtra++; return; }
 		if (!(pm.player.WeaponState & WF_WEAPONREADY) && furiaExtra < 35 * 4) { furiaExtra++; return; }
+		EncerrarFuria(pm);
+	}
+
+	// Fúria dentro do veículo: imortal (ModifyDamage) e com os canhões liberados.
+	void TickFuriaVeiculo(PlayerPawn pm)
+	{
+		travada = null;
+		agarrarTics = 0;
+		MunicaoVeiculo(pm, true);
+		if (furiaTics > 0)
+		{
+			furiaTics--;
+			raiva = 100. * furiaTics / FURIA_DURACAO;
+			return;
+		}
 		EncerrarFuria(pm);
 	}
 
@@ -534,9 +660,16 @@ class FuriaControle : Inventory
 		agarrarTics = 0;
 		pm.TakeInventory("PowerStrength", 1);
 		pm.TakeInventory("PowerInfiniteAmmo", 1);
-		if (brutal) LimparFichasBrutal(pm);
-		ResetarArmas(pm);
-		pm.Speed = pm.Default.Speed;
+		if (NoVeiculo(pm))
+		{
+			MunicaoVeiculo(pm, false);
+		}
+		else
+		{
+			if (brutal) LimparFichasBrutal(pm);
+			ResetarArmas(pm);
+			pm.Speed = pm.Default.Speed;
+		}
 		pm.A_Print("A raiva passou...\nVoce nao quer machucar ninguem.", 3);
 	}
 }
@@ -560,7 +693,7 @@ class FortalezaHandler : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
-		ativo = (level.MapName ~== "FORTE01");
+		ativo = FuriaControle.MapaDaFortaleza();
 		if (!ativo) return;
 		precisaMusica = true;
 		if (e.IsSaveGame) return;
@@ -600,26 +733,57 @@ class FortalezaHandler : EventHandler
 		if (!p) return;
 		let fc = FuriaControle(p.FindInventory("FuriaControle"));
 		bool furia = fc && fc.emFuria;
-		double prog = clamp(p.pos.x / FIM_X, 0., 1.);
+		bool veiculo = FuriaControle.NoVeiculo(p);
 
 		AtualizarMusica(furia);
 
 		if (level.time % 35 != 0) return;
+		double prog = Progresso(p);
 		int vivosPerto = AticarDemonios(p);
 
 		proximaHorda -= 35;
 		if (proximaHorda > 0) return;
-		proximaHorda = furia ? 35 * 2 : int(35 * (5 - 2.5 * prog));
+		if (veiculo) proximaHorda = 35;   // na estrada: demônios sem parar para atropelar
+		else proximaHorda = furia ? 35 * 2 : int(35 * (5 - 2.5 * prog));
 
-		int limite = int(30 + 45 * prog) + (furia ? 25 : 0);
-		if (vivosPerto < limite) MandarHorda(p, prog, furia);
+		int limite = int(30 + 45 * prog) + (furia ? 25 : 0) + (veiculo ? 40 : 0);
+		if (vivosPerto < limite) MandarHorda(p, prog, furia, veiculo);
+	}
+
+	// Progresso do jogador (0..1). No FORTE01 é a posição leste-oeste; nos outros mapas
+	// vem do ponto de horda mais próximo (arg0 = 0..100, definido no gerador).
+	double Progresso(PlayerPawn p)
+	{
+		if (level.MapName ~== "FORTE01") return clamp(p.pos.x / FIM_X, 0., 1.);
+		double dmin = 1e9;
+		double prog = 0;
+		for (int i = 0; i < pontos.Size(); i++)
+		{
+			let s = pontos[i];
+			if (!s) continue;
+			double d = s.Distance2D(p);
+			if (d < dmin) { dmin = d; prog = s.args[0] / 100.; }
+		}
+		return clamp(prog, 0., 1.);
 	}
 
 	// Atalho de teste: no console, "netevent furia_teste" enche a raiva na hora.
 	override void NetworkProcess(ConsoleEvent e)
 	{
-		if (!ativo || !(e.Name ~== "furia_teste")) return;
-		if (e.Player < 0 || !playeringame[e.Player] || !players[e.Player].mo) return;
+		if (!ativo || e.Player < 0 || !playeringame[e.Player] || !players[e.Player].mo) return;
+		if (e.Name ~== "forte_status")
+		{
+			let pm = players[e.Player].mo;
+			let rw = pm.player.ReadyWeapon;
+			String nomeTa = "TankAmmo";
+			class<Inventory> cta = nomeTa;
+			let ta = cta ? pm.FindInventory(cta) : null;
+			Console.Printf("FORTE_STATUS classe=%s arma=%s veiculo=%d pos=(%d,%d) mortos=%d/%d tankammo=%d",
+				pm.GetClassName(), rw ? rw.GetClassName() : 'none', FuriaControle.NoVeiculo(pm),
+				int(pm.pos.x), int(pm.pos.y), level.killed_monsters, level.total_monsters, ta ? ta.Amount : -1);
+			return;
+		}
+		if (!(e.Name ~== "furia_teste")) return;
 		let fc = FuriaControle(players[e.Player].mo.FindInventory("FuriaControle"));
 		if (fc && !fc.emFuria) fc.raiva = 100;
 	}
@@ -690,11 +854,13 @@ class FortalezaHandler : EventHandler
 		return n;
 	}
 
-	void MandarHorda(PlayerPawn p, double prog, bool furia)
+	void MandarHorda(PlayerPawn p, double prog, bool furia, bool veiculo)
 	{
 		if (pontos.Size() == 0) return;
 		double dmin = furia ? 250. : 380.;
 		double dmax = furia ? 1100. : 1500.;
+		if (veiculo) { dmin = 500.; dmax = 2600.; }
+		bool porX = level.MapName ~== "FORTE01";
 
 		Array<int> frente, atras;
 		for (int i = 0; i < pontos.Size(); i++)
@@ -703,12 +869,19 @@ class FortalezaHandler : EventHandler
 			if (!s) continue;
 			double d = s.Distance2D(p);
 			if (d < dmin || d > dmax) continue;
+			if (veiculo)
+			{
+				// na estrada só surgem à frente (leste), mesmo à vista, para serem atropelados
+				if (s.pos.x > p.pos.x + 300) frente.Push(i);
+				continue;
+			}
 			if (!furia && p.CheckSight(s) && random(0, 99) < 70) continue; // prefere surgir fora da vista
-			if (s.pos.x >= p.pos.x - 64) frente.Push(i); else atras.Push(i);
+			bool naFrente = porX ? (s.pos.x >= p.pos.x - 64) : (s.args[0] >= prog * 100 - 2);
+			if (naFrente) frente.Push(i); else atras.Push(i);
 		}
 		if (frente.Size() + atras.Size() == 0) return;
 
-		int grupos = furia ? 3 : 2;
+		int grupos = (furia || veiculo) ? 3 : 2;
 		for (int g = 0; g < grupos; g++)
 		{
 			// 65% das vezes surge À FRENTE (bloqueia o caminho), senão atrás (fecha a retirada)
@@ -717,7 +890,7 @@ class FortalezaHandler : EventHandler
 			else lista.Copy(atras);
 			if (lista.Size() == 0) continue;
 			let s = pontos[lista[random(0, lista.Size() - 1)]];
-			int qtd = random(2, 3 + int(3 * prog)) + (furia ? 2 : 0);
+			int qtd = random(2, 3 + int(3 * prog)) + (furia ? 2 : 0) + (veiculo ? 3 : 0);
 			for (int k = 0; k < qtd; k++) SurgirDemonio(p, s, prog);
 		}
 	}

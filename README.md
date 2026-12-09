@@ -6,12 +6,31 @@ A Doom II / GZDoom map about a pacifist Doomguy. He starts unarmed and has to cr
 
 When he gets cornered, **FURY MODE** kicks in. He becomes invulnerable, goes berserk and gets the super shotgun, minigun and rocket launcher. With Brutal Doom v21 he can also kick, grab enemies and perform fatalities.
 
+## A Estrada (map FORTE02)
+
+The second level follows the same rules, and it needs **Brutal Doom v21** for the vehicles.
+
+A tank and a motorbike are locked in a garage at the start. To reach them:
+
+1. Walk north on foot, still a pacifist, until the path forks.
+2. Take the west branch for the **blue keycard**, which opens the motorbike bay, or the east branch for the **red keycard**, which opens the tank bay. You can collect both.
+3. Walk all the way back to the start, open a bay and press *use* on a vehicle to drive it.
+4. Follow the long, almost straight road east to the exit, running demons over as you go.
+
+Rules while driving:
+
+- Outside fury mode, the vehicle guns have no ammo. You can only run demons over.
+- In fury mode the vehicle guns are unlocked, with unlimited ammo.
+- The horde director keeps spawning demons ahead of you on the road.
+
 ### What is in this repository
 
 Only source code. No game data, engine files or copyrighted music are included.
 
-- `fortaleza_src/gerar_mapa.py`: generates the map (UDMF) and builds the packages.
-- `fortaleza_src/ZSCRIPT.zs`: pacifist and fury rules, horde director and music.
+- `fortaleza_src/gerar_mapa.py`: builds the maps and the packages.
+- `fortaleza_src/mapa_grade.py`: grid-based UDMF map builder shared by all maps.
+- `fortaleza_src/forte01.py`, `fortaleza_src/forte02.py`: map layouts.
+- `fortaleza_src/ZSCRIPT.zs`: pacifist and fury rules, vehicle rules (run-over damage), horde director and music.
 - `fortaleza_src/MAPINFO.txt`: map and episode definition.
 - `Jogar Fortaleza (*.bat)`: Windows launchers.
 
@@ -23,7 +42,7 @@ Copy these into the repository root. They are ignored by git.
 |------|---------|
 | GZDoom 4.12+ (`gzdoom.exe`, `gzdoom.pk3`, its DLLs and `soundfonts/`) | Engine |
 | `DOOM2.WAD` | IWAD (required) |
-| `brutalv21.pk3` | Brutal Doom v21 (optional, for the Brutal Doom launcher) |
+| `brutalv21.pk3` | Brutal Doom v21. Optional for FORTE01; required for the vehicles in FORTE02. |
 | `DOOM.WAD` | Optional. The build extracts the E1M5 music from it. |
 | `fury-music.mp3` | Optional. Any MP3 of your choice, played in a loop during fury mode. |
 
@@ -50,9 +69,14 @@ python gerar_mapa.py
 
 This creates:
 
-- `fortaleza.pk3`: the map and scripts.
+- `fortaleza.pk3`: the maps and scripts.
 - `fortaleza_music.pk3`: your local music.
 
-Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. Both load `fortaleza_music.pk3` when it exists.
+Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. To start directly at FORTE02, run `Jogar Estagio 2 - A Estrada (Brutal Doom).bat`. All launchers load `fortaleza_music.pk3` when it exists.
 
-To trigger fury mode right away while testing, open the console and type `netevent furia_teste`.
+The launchers start at FORTE01. FORTE02 follows when you finish FORTE01. To go straight to it, open the console and type `map FORTE02`.
+
+Console helpers for testing:
+
+- `netevent furia_teste` triggers fury mode right away.
+- `netevent forte_status` prints the player class, vehicle state, position and kill count.

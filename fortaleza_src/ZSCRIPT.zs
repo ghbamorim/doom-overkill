@@ -210,7 +210,7 @@ class FuriaControle : Inventory
 		if (emFuria) { if (veiculo) TickFuriaVeiculo(pm); else TickFuria(pm); }
 		else TickPacifico(pm, veiculo);
 
-		if (veiculo) Atropelar(pm);
+		if (veiculo) { Atropelar(pm); PegarChaves(pm); }
 		ultimaPos = pm.pos;
 	}
 
@@ -348,6 +348,30 @@ class FuriaControle : Inventory
 	}
 
 	// Veículo em movimento esmaga os demônios que estão na frente.
+	// Os veículos do Brutal Doom não pegam itens (-PICKUP). As chaves, o mod recolhe
+	// quando o veículo passa por cima delas.
+	void PegarChaves(PlayerPawn pm)
+	{
+		let it = BlockThingsIterator.Create(pm, pm.radius + 32);
+		while (it.Next())
+		{
+			let k = Key(it.thing);
+			if (!k || k.Owner || !k.bSpecial) continue;
+			if (pm.Distance2D(k) > pm.radius + k.radius + 8) continue;
+			if (abs(k.pos.z - pm.pos.z) > pm.height) continue;
+			String msg = k.PickupMessage();
+			let dono = pm;
+			bool ok;
+			Actor tomou;
+			[ok, tomou] = k.CallTryPickup(dono);
+			if (ok)
+			{
+				if (msg.Length() > 0) Console.Printf("%s", StringTable.Localize(msg));
+				pm.A_StartSound("misc/k_pkup", CHAN_ITEM);
+			}
+		}
+	}
+
 	void Atropelar(PlayerPawn pm)
 	{
 		vector2 desloc = pm.pos.xy - ultimaPos.xy;
@@ -861,6 +885,8 @@ class FortalezaHandler : EventHandler
 		double dmax = furia ? 1100. : 1500.;
 		if (veiculo) { dmin = 500.; dmax = 2600.; }
 		bool porX = level.MapName ~== "FORTE01";
+		// sentido em que o veículo anda no eixo x (a estrada é percorrida na ida e na volta)
+		double sentido = (abs(p.Vel.x) > 1) ? (p.Vel.x > 0 ? 1. : -1.) : (cos(p.angle) >= 0 ? 1. : -1.);
 
 		Array<int> frente, atras;
 		for (int i = 0; i < pontos.Size(); i++)
@@ -871,8 +897,8 @@ class FortalezaHandler : EventHandler
 			if (d < dmin || d > dmax) continue;
 			if (veiculo)
 			{
-				// na estrada só surgem à frente (leste), mesmo à vista, para serem atropelados
-				if (s.pos.x > p.pos.x + 300) frente.Push(i);
+				// na estrada só surgem à frente de quem dirige, mesmo à vista, para serem atropelados
+				if ((s.pos.x - p.pos.x) * sentido > 300) frente.Push(i);
 				continue;
 			}
 			if (!furia && p.CheckSight(s) && random(0, 99) < 70) continue; // prefere surgir fora da vista

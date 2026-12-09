@@ -15,13 +15,15 @@ A tank and a motorbike are locked in a garage at the start. To reach them:
 1. Walk north on foot, still a pacifist, until the path forks.
 2. Take the west branch for the **blue keycard**, which opens the motorbike bay, or the east branch for the **red keycard**, which opens the tank bay. You can collect both.
 3. Walk all the way back to the start, open a bay and press *use* on a vehicle to drive it.
-4. Follow the long, almost straight road east to the exit, running demons over as you go.
+4. The exit door is next to the garages, at the west end of the road, but it needs the **yellow keycard**. The yellow key waits at the far east end of the long, almost straight road.
+5. Drive the whole road east, running demons over, grab the yellow key, then drive all the way back west and ram the exit door. It opens on contact, so you can stay in the vehicle.
 
 Rules while driving:
 
 - Outside fury mode, the vehicle guns have no ammo. You can only run demons over.
 - In fury mode the vehicle guns are unlocked, with unlimited ammo.
-- The horde director keeps spawning demons ahead of you on the road.
+- The horde director keeps spawning demons ahead of you on the road, both on the way out and on the way back.
+- Brutal Doom vehicles cannot pick up items, so the mod collects keys when you drive over them.
 
 ### What is in this repository
 

@@ -2,7 +2,7 @@
 
 ## Fortaleza Antiga (map FORTE01)
 
-A Doom II / GZDoom map about a pacifist Doomguy. He starts unarmed and has to cross an ancient fortress swarming with imps. He cannot shoot, punch or kick, only run.
+A Doom II / GZDoom map about a pacifist Doomguy. He starts unarmed and has to cross an ancient fortress swarming with imps. He cannot shoot, punch or kick, only run. The level ends at a closed door at the far end of the keep: step into its alcove to finish.
 
 When he gets cornered, his **STRESS** bar fills up. When it is full, **FURY MODE** kicks in. He becomes invulnerable, goes berserk and gets the super shotgun, minigun and rocket launcher. With Brutal Doom v21 he can also kick, grab enemies and perform fatalities.
 

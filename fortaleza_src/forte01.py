@@ -29,7 +29,9 @@ def criar():
         "ramp":     (144, 400, "RROCK09", SKY,       "STONE7",   200),
         "tower":    (144, 288, "MFLR8_1", "CEIL5_2", "STONE6",   144),
         "keep":     (144, 320, "FLOOR7_2", "CEIL5_2", "BIGBRIK2", 144),
-        "exitsw":   (144, 216, "DEM1_5",  "CEIL5_2", "BIGBRIK2", 160),
+        # fim da fase: recuo com teto baixo e uma porta fechada que só marca o fim
+        "soleira":  (144, 272, "DEM1_5",  "CEIL5_2", "BIGBRIK2", 176),
+        "portaFim": (144, 144, "FLAT20",  "FLAT20",  "DOORTRAK", 176),
     }
     # Degraus da escada (catacumbas -> muralha)
     for i in range(1, 9):
@@ -84,7 +86,10 @@ def criar():
     m.rect(206, 38, 214, 62, "tower")
     # I. Torre de menagem (saída)
     m.rect(224, 38, 244, 62, "keep")
-    m.rect(244, 48, 245, 52, "exitsw")
+    # Ao entrar no recuo diante da porta, a fase termina.
+    m.rect(244, 46, 248, 54, "soleira")
+    m.rect(248, 48, 249, 52, "portaFim")
+    m.portas = {"portaFim": "BIGDOOR7"}
 
     # --------------------------------------------------------------------------
     # Coisas (things)
@@ -154,12 +159,9 @@ def criar():
                    (225, 39), (225, 60)]:
         m.thing(x, y, CANDELABRA if x < 200 else TORCH_RED)
 
-    xmax_exit = max(x for (x, y), k in m.grid.items() if k == "exitsw") + 1
-
     def especial(p0, p1, f, b):
-        # interruptor de saída na parede leste do nicho final
-        if b is None and f == "exitsw" and p0[0] == p1[0] == xmax_exit:
-            return {"texturemiddle": "SW1GSTON", "special": 243, "playeruse": True}  # Exit_Normal
+        if {f, b} == {"keep", "soleira"}:
+            return {"special": 243, "playercross": True}   # Exit_Normal ao entrar no recuo da porta
         return None
 
     m.especial_linha = especial

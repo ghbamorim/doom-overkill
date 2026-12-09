@@ -15,7 +15,7 @@ A tank and a motorbike are locked in a garage at the start. To reach them:
 1. Walk north on foot, still a pacifist, until the path forks.
 2. Take the west branch for the **blue keycard**, which opens the motorbike bay, or the east branch for the **red keycard**, which opens the tank bay. You can collect both.
 3. Walk all the way back to the start, open a bay and press *use* on a vehicle to drive it.
-4. Follow the long, almost straight road east to the exit, running demons over as you go.
+4. Follow the long, almost straight road east, running demons over as you go. The level ends at a closed door at the end of the road: drive into its alcove to finish.
 
 Rules while driving:
 

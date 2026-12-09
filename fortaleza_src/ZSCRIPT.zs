@@ -71,6 +71,67 @@ class PontoDeHorda : Actor
 }
 
 // ---------------------------------------------------------------------
+// Zumbi (sprites ZFRT gerados por gerar_sprites.py). Toma o lugar do imp
+// nos mapas listados em FortalezaHandler.ZumbisNoLugarDoImp(): não atira
+// bolas de fogo, só arranha e morde.
+// ---------------------------------------------------------------------
+class ZumbiFortaleza : Actor
+{
+	Default
+	{
+		Health 60;
+		Radius 20;
+		Height 56;
+		Mass 100;
+		Speed 8;
+		PainChance 200;
+		Monster;
+		+FLOORCLIP
+		SeeSound "grunt/sight";
+		PainSound "grunt/pain";
+		DeathSound "grunt/death";
+		ActiveSound "grunt/active";
+		Obituary "%o foi devorado por um zumbi.";
+		Tag "Zumbi";
+	}
+	States
+	{
+	Spawn:
+		ZFRT AB 10 A_Look;
+		Loop;
+	See:
+		ZFRT AABBCCDD 3 A_Chase;
+		Loop;
+	// sem estado Missile: o zumbi nunca ataca de longe
+	Melee:
+		ZFRT A 0 A_Jump(110, "Morder");
+		ZFRT E 7 A_FaceTarget;
+		ZFRT F 6 A_CustomMeleeAttack(random(1, 8) * 3, "imp/melee");
+		ZFRT B 4;
+		Goto See;
+	Morder:
+		ZFRT G 6 A_FaceTarget;
+		ZFRT G 6 A_CustomMeleeAttack(random(2, 6) * 4, "demon/melee");
+		ZFRT B 4;
+		Goto See;
+	Pain:
+		ZFRT H 3;
+		ZFRT H 3 A_Pain;
+		Goto See;
+	Death:
+		ZFRT I 6;
+		ZFRT J 6 A_Scream;
+		ZFRT K 6;
+		ZFRT L 6 A_NoBlocking;
+		ZFRT M -1;
+		Stop;
+	Raise:
+		ZFRT MLKJI 6;
+		Goto See;
+	}
+}
+
+// ---------------------------------------------------------------------
 // Controle de raiva/fúria, carregado pelo jogador.
 // ---------------------------------------------------------------------
 class FuriaControle : Inventory
@@ -551,6 +612,7 @@ class FuriaControle : Inventory
 			let m = it.thing;
 			if (!m || !m.bIsMonster || m.health <= 0 || m.bFriendly) continue;
 			if (!(m is imp) && !(m is "DoomImp")) continue;
+			if (m is "ZumbiFortaleza") continue;   // o agarrão do Brutal Doom só funciona com o imp dele
 			double d = pm.Distance2D(m);
 			if (d < dmin && pm.CheckSight(m)) { dmin = d; melhor = m; }
 		}
@@ -690,6 +752,18 @@ class FortalezaHandler : EventHandler
 	int  musicaFim;
 	bool tocandoFuria;
 	bool precisaMusica;
+
+	// Mapas em que o imp vira zumbi (e as hordas só trazem zumbis).
+	static clearscope bool ZumbisNoLugarDoImp()
+	{
+		return level.MapName ~== "FORTE03";
+	}
+
+	override void CheckReplacement(ReplaceEvent e)
+	{
+		class<Actor> imp = "DoomImp";
+		if (e.Replacee == imp && ZumbisNoLugarDoImp()) e.Replacement = "ZumbiFortaleza";
+	}
 
 	override void WorldLoaded(WorldEvent e)
 	{
@@ -904,6 +978,7 @@ class FortalezaHandler : EventHandler
 
 		int r = random(0, 99);
 		class<Actor> tipo = "DoomImp";
+		if (ZumbisNoLugarDoImp()) r = 0;
 		if (r >= 80 && r < 95) tipo = "Demon";
 		else if (r >= 95) tipo = (prog > 0.6) ? (class<Actor>)("HellKnight") : (class<Actor>)("Spectre");
 

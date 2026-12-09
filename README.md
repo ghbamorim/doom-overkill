@@ -23,14 +23,21 @@ Rules while driving:
 - In fury mode the vehicle guns are unlocked, with unlimited ammo.
 - The horde director keeps spawning demons ahead of you on the road.
 
+## Teste do Zumbi (map FORTE03)
+
+A small test arena for the new **zombie** monster. On this map every imp, including the ones in the hordes, is replaced by the zombie. The zombie never throws fireballs: it only scratches and bites. The usual pacifist and fury rules apply.
+
+The zombie sprites are drawn by code in `fortaleza_src/gerar_sprites.py`, so they are original art. Change `SEMENTE` in that file to roll a different zombie (clothes, wounds, hair, a limp arm). Only the front view is drawn, and it is used for every angle. To preview the frames, run `python fortaleza_src/gerar_sprites.py preview.png`.
+
 ### What is in this repository
 
 Only source code. No game data, engine files or copyrighted music are included.
 
 - `fortaleza_src/gerar_mapa.py`: builds the maps and the packages.
 - `fortaleza_src/mapa_grade.py`: grid-based UDMF map builder shared by all maps.
-- `fortaleza_src/forte01.py`, `fortaleza_src/forte02.py`: map layouts.
-- `fortaleza_src/ZSCRIPT.zs`: pacifist and fury rules, vehicle rules (run-over damage), horde director and music.
+- `fortaleza_src/forte01.py`, `fortaleza_src/forte02.py`, `fortaleza_src/forte03.py`: map layouts.
+- `fortaleza_src/gerar_sprites.py`: draws the zombie sprites (PNG) by code.
+- `fortaleza_src/ZSCRIPT.zs`: pacifist and fury rules, vehicle rules (run-over damage), the zombie monster, horde director and music.
 - `fortaleza_src/MAPINFO.txt`: map and episode definition.
 - `Jogar Fortaleza (*.bat)`: Windows launchers.
 
@@ -72,9 +79,9 @@ This creates:
 - `fortaleza.pk3`: the maps and scripts.
 - `fortaleza_music.pk3`: your local music.
 
-Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. To start directly at FORTE02, run `Jogar Estagio 2 - A Estrada (Brutal Doom).bat`. All launchers load `fortaleza_music.pk3` when it exists.
+Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. To start directly at FORTE02, run `Jogar Estagio 2 - A Estrada (Brutal Doom).bat`. To start at the zombie test arena, run `Jogar Estagio 3 - Teste do Zumbi (Brutal Doom).bat`. All launchers load `fortaleza_music.pk3` when it exists.
 
-The launchers start at FORTE01. FORTE02 follows when you finish FORTE01. To go straight to it, open the console and type `map FORTE02`.
+The launchers start at FORTE01. FORTE02 follows when you finish FORTE01, and FORTE03 follows FORTE02. To go straight to a map, open the console and type `map FORTE02` or `map FORTE03`.
 
 Console helpers for testing:
 

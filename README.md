@@ -4,7 +4,9 @@
 
 A Doom II / GZDoom map about a pacifist Doomguy. He starts unarmed and has to cross an ancient fortress swarming with imps. He cannot shoot, punch or kick, only run.
 
-When he gets cornered, **FURY MODE** kicks in. He becomes invulnerable, goes berserk and gets the super shotgun, minigun and rocket launcher. With Brutal Doom v21 he can also kick, grab enemies and perform fatalities.
+When he gets cornered, his **STRESS** bar fills up. When it is full, **FURY MODE** kicks in. He becomes invulnerable, goes berserk and gets the super shotgun, minigun and rocket launcher. With Brutal Doom v21 he can also kick, grab enemies and perform fatalities.
+
+While fury lasts, no new enemies appear, so he can clear everyone already on the map. New enemies start appearing and attacking again only 15 seconds after fury ends. This applies to every level.
 
 ## A Estrada (map FORTE02)
 

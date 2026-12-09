@@ -81,6 +81,8 @@ This creates:
 
 Then run `Jogar Fortaleza (Brutal Doom).bat` or `Jogar Fortaleza (Doom 2 normal).bat`. To start directly at FORTE02, run `Jogar Estagio 2 - A Estrada (Brutal Doom).bat`. To start at the zombie test arena, run `Jogar Estagio 3 - Teste do Zumbi (Brutal Doom).bat`. All launchers load `fortaleza_music.pk3` when it exists.
 
+The launchers rebuild both packages with `python fortaleza_src\gerar_mapa.py` before starting the game, so the game always matches the branch you have checked out. This needs Python 3 on the `PATH`. Without Python, they start with the `fortaleza.pk3` already in the folder.
+
 The launchers start at FORTE01. FORTE02 follows when you finish FORTE01, and FORTE03 follows FORTE02. To go straight to a map, open the console and type `map FORTE02` or `map FORTE03`.
 
 Console helpers for testing:

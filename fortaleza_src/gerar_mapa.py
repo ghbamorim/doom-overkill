@@ -454,23 +454,41 @@ def duracao_mus(b):
     return t
 
 
-MUSICAS = [  # (lump, wad de origem, copiar para o pk3?)
-    ("D_IN_CIT", "DOOM2.WAD", False),   # Map 09 - Into Sandy's City
-    ("D_DEAD", "DOOM2.WAD", False),     # Map 10/16 - The Demon's Dead
-    ("D_E1M5", "DOOM.WAD", True),       # E1M5 - Suspense (vem do Doom 1)
+# Nenhuma música protegida por direitos autorais fica no repositório nem no
+# fortaleza.pk3. D_IN_CIT e D_DEAD já estão no DOOM2.WAD (a IWAD carregada).
+# D_E1M5 é extraída do DOOM.WAD do próprio usuário, e a música da fúria vem do
+# fury-music.mp3 dele. As duas vão para fortaleza_music.pk3, pacote local e
+# opcional que nunca é versionado.
+MUSICAS = [  # (lump, wad de origem, extrair para o pk3 local?, duração padrão em tics)
+    ("D_IN_CIT", "DOOM2.WAD", False, 9835),  # Map 09 - Into Sandy's City
+    ("D_DEAD", "DOOM2.WAD", False, 9275),    # Map 10/16 - The Demon's Dead
+    ("D_E1M5", "DOOM.WAD", True, 5775),      # E1M5 - Suspense (vem do Doom 1)
 ]
-musicas_extra = {}
+musicas_locais = {}
 duracoes = []
-for nome, wadn, copiar in MUSICAS:
-    dados = ler_lump(os.path.join(RAIZ, wadn), nome)
+for nome, wadn, extrair, padrao in MUSICAS:
+    caminho_wad = os.path.join(RAIZ, wadn)
+    try:
+        dados = ler_lump(caminho_wad, nome)
+    except (OSError, KeyError):
+        print(f"Aviso: {nome} não encontrado em {wadn}; usando duração padrão.")
+        duracoes.append(padrao)
+        continue
     duracoes.append(int(duracao_mus(dados) / 140 * 35) + 35)  # em tics de jogo, +1 s de folga
-    if copiar:
-        musicas_extra[f"music/{nome}.mus"] = dados
+    if extrair:
+        musicas_locais[f"music/{nome}.mus"] = dados
+fury = os.path.join(RAIZ, "fury-music.mp3")
+if os.path.exists(fury):
+    with open(fury, "rb") as fh:
+        musicas_locais["music/D_FURIA.mp3"] = fh.read()
+else:
+    print("Aviso: fury-music.mp3 não encontrado; o modo fúria ficará sem música própria.")
+
 musicas_zs = "\n".join([
     "// Gerado por gerar_mapa.py - não editar à mão",
     "class MusicasFortaleza",
     "{",
-    "\tstatic const String NOMES[] = {" + ", ".join(f'"{n}"' for n, _, _ in MUSICAS) + "};",
+    "\tstatic const String NOMES[] = {" + ", ".join(f'"{m[0]}"' for m in MUSICAS) + "};",
     "\tstatic const int TICS[] = {" + ", ".join(str(d) for d in duracoes) + "};",
     "}",
     "",
@@ -479,16 +497,24 @@ with open(os.path.join(AQUI, "musicas.zs"), "w", encoding="utf-8") as fh:
     fh.write(musicas_zs)
 print("Durações (s):", [round(d / 35) for d in duracoes])
 
+# Pacote do mod: só mapa e scripts, pode ser distribuído.
 pk3 = os.path.join(RAIZ, "fortaleza.pk3")
 with zipfile.ZipFile(pk3, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("maps/FORTE01.wad", mapa_wad)
-    for caminho_pk3, dados in musicas_extra.items():
-        z.writestr(caminho_pk3, dados)
-    z.write(os.path.join(RAIZ, "fury-music.mp3"), "music/D_FURIA.mp3")
     for nome in ("ZSCRIPT.zs", "musicas.zs", "MAPINFO.txt", "LANGUAGE.txt"):
         caminho = os.path.join(AQUI, nome)
         if os.path.exists(caminho):
             z.write(caminho, nome)
+
+# Pacote local de músicas: só para uso próprio, nunca distribuir.
+pk3_musica = os.path.join(RAIZ, "fortaleza_music.pk3")
+if musicas_locais:
+    with zipfile.ZipFile(pk3_musica, "w", zipfile.ZIP_DEFLATED) as z:
+        for caminho_pk3, dados in musicas_locais.items():
+            z.writestr(caminho_pk3, dados)
+    print(f"Gerado (local, não distribuir): {pk3_musica}")
+elif os.path.exists(pk3_musica):
+    os.remove(pk3_musica)
 
 print(f"Setores: {len(chaves)}  Linhas: {len(linedefs)}  Vértices: {len(vertices)}  Coisas: {len(things)}")
 print(f"Gerado: {pk3}")

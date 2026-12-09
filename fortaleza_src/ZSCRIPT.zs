@@ -627,7 +627,7 @@ class FortalezaHandler : EventHandler
 	// ----- música: 3 faixas normais aleatórias; fúria toca D_FURIA do início, em loop -----
 	void AtualizarMusica(bool furia)
 	{
-		if (furia)
+		if (furia && MusicaExiste("D_FURIA"))
 		{
 			if (!tocandoFuria || precisaMusica)
 			{
@@ -645,11 +645,23 @@ class FortalezaHandler : EventHandler
 		}
 	}
 
+	// As músicas vêm dos WADs/arquivos do próprio jogador; faixa ausente é pulada.
+	static bool MusicaExiste(String nome)
+	{
+		return Wads.CheckNumForName(nome, Wads.ns_music) >= 0 || Wads.CheckNumForName(nome, Wads.ns_global) >= 0;
+	}
+
 	void TocarMusicaNormal()
 	{
 		int n = MusicasFortaleza.NOMES.Size();
-		int idx = random(0, n - 1);
-		if (n > 1 && idx == musicaAtual) idx = (idx + random(1, n - 1)) % n;
+		Array<int> disponiveis;
+		for (int i = 0; i < n; i++)
+			if (MusicaExiste(MusicasFortaleza.NOMES[i]) && (i != musicaAtual || n == 1)) disponiveis.Push(i);
+		if (disponiveis.Size() == 0)
+			for (int i = 0; i < n; i++)
+				if (MusicaExiste(MusicasFortaleza.NOMES[i])) disponiveis.Push(i);
+		if (disponiveis.Size() == 0) { musicaFim = level.time + 35 * 60; return; }
+		int idx = disponiveis[random(0, disponiveis.Size() - 1)];
 		musicaAtual = idx;
 		musicaFim = level.time + MusicasFortaleza.TICS[idx];
 		S_ChangeMusic(MusicasFortaleza.NOMES[idx], 0, false, true);

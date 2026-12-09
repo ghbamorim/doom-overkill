@@ -5,7 +5,7 @@ version "4.12"
 // =====================================================================
 //  FORTALEZA ANTIGA  -  o Doomguy pacifista
 //  - Sem armas, sem soco, sem chute. O dano recebido é bem reduzido.
-//  - Ao ficar ENCURRALADO, a barra de RAIVA enche. Quando chega a 100:
+//  - Ao ficar ENCURRALADO, a barra de STRESS enche. Quando chega a 100:
 //    FÚRIA = berserk, imortal, SSG + minigun + lança-foguetes, munição infinita
 //    (com Brutal Doom: também soco/chute/fatalities).
 //  Funciona com e sem o Brutal Doom (detecta as classes em tempo de execução).
@@ -453,7 +453,7 @@ class FuriaControle : Inventory
 
 		pm.A_StartSound("misc/powerup", CHAN_AUTO, CHANF_DEFAULT, 1.0, ATTN_NONE);
 		pm.A_StartSound("*pain100", CHAN_VOICE);
-		pm.A_Print("\cgCHEGA!  A RAIVA EXPLODIU!", 3);
+		pm.A_Print("\cgCHEGA!  O STRESS EXPLODIU!", 3);
 	}
 
 	// Troca de arma imediata (sem esperar a animação de abaixar as mãos vazias).
@@ -694,7 +694,7 @@ class FuriaControle : Inventory
 			ResetarArmas(pm);
 			pm.Speed = pm.Default.Speed;
 		}
-		pm.A_Print("A raiva passou...\nVoce nao quer machucar ninguem.", 3);
+		pm.A_Print("O stress passou...\nVoce nao quer machucar ninguem.", 3);
 	}
 }
 
@@ -705,9 +705,12 @@ class FortalezaHandler : EventHandler
 {
 	const FIM_X = 7800.;
 
+	const CALMARIA = 35 * 15;   // tics sem inimigos novos depois que a fúria acaba
+
 	bool ativo;
 	Array<Actor> pontos;
 	int proximaHorda;
+	int semHordasAte;           // level.time até quando nenhum inimigo novo surge
 
 	// música
 	int  musicaAtual;
@@ -761,9 +764,19 @@ class FortalezaHandler : EventHandler
 
 		AtualizarMusica(furia);
 
+		// Na fúria não surge ninguém: o jogador elimina quem já está no cenário.
+		// Os novos só voltam a surgir 15 segundos depois que a fúria acaba.
+		if (furia) semHordasAte = level.time + CALMARIA;
+
 		if (level.time % 35 != 0) return;
 		double prog = Progresso(p);
 		int vivosPerto = AticarDemonios(p);
+
+		if (level.time < semHordasAte)
+		{
+			proximaHorda = 35;      // a primeira horda chega assim que a calmaria acaba
+			return;
+		}
 
 		proximaHorda -= 35;
 		if (proximaHorda > 0) return;
@@ -791,7 +804,7 @@ class FortalezaHandler : EventHandler
 		return clamp(prog, 0., 1.);
 	}
 
-	// Atalho de teste: no console, "netevent furia_teste" enche a raiva na hora.
+	// Atalho de teste: no console, "netevent furia_teste" enche o stress na hora.
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (!ativo || e.Player < 0 || !playeringame[e.Player] || !players[e.Player].mo) return;
@@ -947,7 +960,7 @@ class FortalezaHandler : EventHandler
 		if (mo.SeeState) mo.SetState(mo.SeeState);
 	}
 
-	// ----- HUD: barra de raiva -----
+	// ----- HUD: barra de stress -----
 	override void RenderOverlay(RenderEvent e)
 	{
 		if (!ativo) return;
@@ -973,8 +986,8 @@ class FortalezaHandler : EventHandler
 		Color c = fc.emFuria ? Color(255, 255, 60, 0) : Color(255, 170 + int(85 * frac), int(140 * (1 - frac)), 0);
 		if (frac > 0) Screen.Clear(x, y, x + int(bw * frac), y + bh, c);
 
-		String rotulo = fc.emFuria ? "F U R I A !" : "RAIVA";
-		if (!fc.emFuria && fc.perto >= 3) rotulo = String.Format("RAIVA  -  cercado por %d", fc.perto);
+		String rotulo = fc.emFuria ? "F U R I A !" : "STRESS";
+		if (!fc.emFuria && fc.perto >= 3) rotulo = String.Format("STRESS  -  cercado por %d", fc.perto);
 		int tw = SmallFont.StringWidth(rotulo) * CleanXfac;
 		Screen.DrawText(SmallFont, fc.emFuria ? Font.CR_YELLOW : Font.CR_RED,
 			(w - tw) / 2, y - SmallFont.GetHeight() * CleanYfac - 4, rotulo, DTA_CleanNoMove, true);
